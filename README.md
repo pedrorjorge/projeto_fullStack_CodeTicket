@@ -4,7 +4,7 @@ Plataforma full stack de venda de ingressos para eventos, com pagamento via Pix 
 
 Projeto desenvolvido para o desafio técnico de Desenvolvedor Full Stack Júnior.
 
-🔗 Aplicação hospedada: não disponível — execução local via Docker Compose (ver Como executar)
+🔗 Aplicação hospedada: execução local via Docker Compose
 
 
 1. Descrição do projeto
@@ -52,7 +52,6 @@ cd <seu-repositorio>
 # 2. Informar suas credenciais de sandbox
 #    Edite o serviço "backend" em docker-compose.yml (GATEWAY_TOKEN,
 #    GATEWAY_WEBHOOK_SECRET e HISTORY_SECRET_TOKEN).
-#    ⚠️ Não faça commit de credenciais reais.
 
 # 3. Subir banco, API e front-end
 docker compose up --build
