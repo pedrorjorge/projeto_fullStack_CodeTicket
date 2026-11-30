@@ -1,0 +1,18 @@
+# Dependências
+node_modules/
+npm-debug.log
+
+# Variáveis de ambiente e segredos
+.env
+.env.local
+
+# Bases de dados locais SQLite / Prisma
+*.db
+*.db-journal
+prisma/dev.db
+
+# Sistema
+.DS_Store
+Thumbs.db
+dist/
+build/

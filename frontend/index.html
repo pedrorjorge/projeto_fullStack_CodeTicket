@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CodeTicket - Ingressos</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-black text-gray-100 min-h-screen font-sans">
+
+    <div id="toast-container" class="fixed top-5 right-5 z-50 space-y-2"></div>
+
+    <header class="border-b border-emerald-900/40 bg-black/80 backdrop-blur sticky top-0 z-40">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-2xl font-black tracking-wider text-emerald-500 cursor-pointer" onclick="resetApp()">CODE<span class="text-white">TICKET</span></h1>
+            <button onclick="openHistory()" class="text-xs bg-gray-900 border border-gray-800 text-gray-300 hover:text-emerald-400 px-3 py-2 rounded-xl transition-colors">
+                🔍 Meus Pedidos / Histórico
+            </button>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-10">
+        <div id="view-catalog">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-extrabold text-white mb-3">Garanta o seu lugar</h2>
+                <p class="text-gray-400 max-w-xl mx-auto">Escolha o seu lote de ingressos e participe do evento definitivo de tecnologia.</p>
+            </div>
+            <div id="tickets-container" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="col-span-3 text-center py-10 text-gray-500">A carregar ingressos disponíveis...</div>
+            </div>
+        </div>
+
+        <div id="view-checkout" class="hidden max-w-xl mx-auto bg-gray-950 border border-emerald-900/50 rounded-2xl p-8 shadow-xl shadow-emerald-950/30">
+            <h2 class="text-2xl font-bold text-emerald-400 mb-2">Finalizar Inscrição</h2>
+            <p id="checkout-tier-info" class="text-sm text-gray-400 mb-6"></p>
+
+            <form id="order-form" onsubmit="submitOrder(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Nome Completo</label>
+                    <input type="text" id="customerName" required class="w-full bg-black border border-gray-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500" placeholder="Ex: Ana Silva">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">E-mail</label>
+                    <input type="email" id="customerEmail" required class="w-full bg-black border border-gray-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500" placeholder="ana@email.com">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Documento / CPF</label>
+                    <input type="text" id="customerDocument" required class="w-full bg-black border border-gray-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500" placeholder="00000000000">
+                </div>
+                <div>
+                    <label class="block text-xs uppercase tracking-wider text-gray-400 mb-1">Quantidade de Ingressos</label>
+                    <input type="number" id="quantity" min="1" max="10" value="1" onchange="updateTotal()" class="w-full bg-black border border-gray-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500">
+                </div>
+
+                <div class="pt-2 flex justify-between items-center border-t border-gray-900 mt-6">
+                    <div>
+                        <span class="text-xs text-gray-400 block">Total a pagar:</span>
+                        <span id="checkout-total" class="text-2xl font-black text-white">R$ 0,00</span>
+                    </div>
+                    <div class="space-x-2">
+                        <button type="button" onclick="cancelCheckout()" class="px-4 py-2.5 rounded-xl bg-gray-900 text-gray-300 hover:bg-gray-800 font-semibold text-sm">Cancelar</button>
+                        <button type="submit" id="btn-submit" class="px-6 py-2.5 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 font-semibold shadow-lg shadow-emerald-600/30">Pagar com Pix</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div id="view-success" class="hidden max-w-xl mx-auto bg-gray-950 border border-emerald-900/50 rounded-2xl p-8 shadow-xl text-center">
+            <div id="status-icon" class="w-16 h-16 bg-yellow-950 border border-yellow-500/50 rounded-full flex items-center justify-center mx-auto mb-4 text-yellow-400 text-2xl">⏳</div>
+            <h2 class="text-2xl font-bold text-white mb-2">Pedido Criado com Sucesso!</h2>
+            <p class="text-sm text-gray-400 mb-6">Realize o pagamento via Pix. O status atualizará automaticamente assim que aprovado.</p>
+
+            <div class="bg-black border border-gray-800 rounded-xl p-4 text-left mb-6">
+                <div class="flex justify-between items-center mb-3">
+                    <span class="text-xs text-gray-400">Status Atual:</span>
+                    <span id="res-status-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-yellow-950 text-yellow-400 border border-yellow-800">PENDING</span>
+                </div>
+
+                <span class="text-xs text-emerald-400 block font-semibold mb-1">Código do Ingresso:</span>
+                <span id="res-ticket-code" class="text-lg font-mono text-white font-bold"></span>
+                
+                <span class="text-xs text-gray-400 block font-semibold mt-4 mb-1">Pix Copia e Cola:</span>
+                <div class="flex gap-2">
+                    <input type="text" id="res-pix-code" readonly class="w-full bg-gray-900 text-gray-300 text-xs p-2.5 rounded-lg border border-gray-800 font-mono">
+                    <button onclick="copyPixCode()" class="px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition-colors">Copiar</button>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <button id="btn-check-status" onclick="checkOrderStatus()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-xl transition-colors shadow-lg shadow-emerald-600/30">
+                    Verificar Status Manualmente
+                </button>
+                <button onclick="resetApp()" class="w-full bg-gray-900 hover:bg-gray-800 text-gray-300 font-semibold py-2.5 rounded-xl transition-colors">
+                    Voltar ao Catálogo
+                </button>
+            </div>
+        </div>
+
+        <div id="view-history" class="hidden max-w-2xl mx-auto bg-gray-950 border border-emerald-900/50 rounded-2xl p-8 shadow-xl">
+            <h2 class="text-2xl font-bold text-emerald-400 mb-2">Histórico de Pedidos</h2>
+            <p class="text-sm text-gray-400 mb-6">Consulte os seus pedidos anteriores informando o e-mail/CPF e o token de acesso.</p>
+            
+            <div class="space-y-3 mb-6">
+                <input type="text" id="history-query" placeholder="E-mail ou CPF" class="w-full bg-black border border-gray-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-sm">
+                <input type="password" id="history-token" placeholder="Token de Autorização (History Secret)" class="w-full bg-black border border-gray-800 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-emerald-500 text-sm">
+                <button onclick="fetchHistory()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-sm transition-colors">Pesquisar Histórico</button>
+            </div>
+
+            <div id="history-results" class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                <p class="text-center text-gray-500 py-4">Insira os dados para ver o histórico.</p>
+            </div>
+
+            <button onclick="resetApp()" class="w-full mt-6 bg-gray-900 hover:bg-gray-800 text-gray-300 font-semibold py-2.5 rounded-xl transition-colors text-sm">Voltar ao Catálogo</button>
+        </div>
+    </main>
+
+    <script>
+        let currentTicket = null;
+        let ticketsList = [];
+        let createdOrderId = null;
+        let createdOrderToken = null;
+        let pollingInterval = null;
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `px-4 py-3 rounded-xl border text-sm font-medium shadow-lg transition-all transform translate-y-0 opacity-100 ${
+                type === 'error' ? 'bg-red-950 border-red-800 text-red-200' : 'bg-emerald-950 border-emerald-800 text-emerald-200'
+            }`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function copyPixCode() {
+            const pixInput = document.getElementById('res-pix-code');
+            pixInput.select();
+            navigator.clipboard.writeText(pixInput.value);
+            showToast('Código Pix copiado para a área de transferência!');
+        }
+
+        async function fetchTickets() {
+            try {
+                const response = await fetch('/api/tickets');
+                ticketsList = await response.json();
+                
+                const container = document.getElementById('tickets-container');
+                container.innerHTML = '';
+
+                if (ticketsList.length === 0) {
+                    const p = document.createElement('p');
+                    p.className = "col-span-3 text-center text-gray-500";
+                    p.textContent = "Nenhum lote disponível.";
+                    container.appendChild(p);
+                    return;
+                }
+
+                ticketsList.forEach(ticket => {
+                    const precoFormatado = (ticket.priceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+                    
+                    const card = document.createElement('div');
+                    card.className = "bg-gray-950 border border-emerald-900/40 rounded-2xl p-6 flex flex-col justify-between hover:border-emerald-500/60 transition-all shadow-lg";
+                    
+                    const topDiv = document.createElement('div');
+                    const headerDiv = document.createElement('div');
+                    headerDiv.className = "flex justify-between items-center mb-4";
+                    
+                    const h3 = document.createElement('h3');
+                    h3.className = "text-xl font-bold text-emerald-400";
+                    h3.textContent = ticket.name;
+                    
+                    const badge = document.createElement('span');
+                    badge.className = "text-xs text-gray-400 bg-gray-900 px-2.5 py-1 rounded-md border border-gray-800";
+                    badge.textContent = `${ticket.availableQuantity} disponíveis`;
+                    
+                    headerDiv.appendChild(h3);
+                    headerDiv.appendChild(badge);
+                    
+                    const desc = document.createElement('p');
+                    desc.className = "text-gray-400 text-sm mb-6";
+                    desc.textContent = ticket.description || 'Acesso completo ao evento.';
+                    
+                    topDiv.appendChild(headerDiv);
+                    topDiv.appendChild(desc);
+
+                    const bottomDiv = document.createElement('div');
+                    const priceDiv = document.createElement('div');
+                    priceDiv.className = "text-2xl font-black text-white mb-4";
+                    priceDiv.textContent = precoFormatado;
+                    
+                    const btn = document.createElement('button');
+                    btn.className = "w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-xl transition-colors shadow-lg shadow-emerald-600/30";
+                    btn.textContent = "Comprar Agora";
+                    btn.onclick = () => openCheckout(ticket.id);
+                    
+                    bottomDiv.appendChild(priceDiv);
+                    bottomDiv.appendChild(btn);
+
+                    card.appendChild(topDiv);
+                    card.appendChild(bottomDiv);
+                    container.appendChild(card);
+                });
+            } catch (error) {
+                console.error('Erro:', error);
+                const container = document.getElementById('tickets-container');
+                container.innerHTML = '';
+                const errDiv = document.createElement('div');
+                errDiv.className = "col-span-3 text-center py-10 text-red-400 bg-red-950/20 border border-red-900/30 rounded-xl";
+                errDiv.textContent = "Não foi possível ligar ao servidor da API.";
+                container.appendChild(errDiv);
+            }
+        }
+
+        function openCheckout(ticketId) {
+            currentTicket = ticketsList.find(t => t.id === ticketId);
+            if (!currentTicket) return;
+
+            document.getElementById('view-catalog').classList.add('hidden');
+            document.getElementById('view-success').classList.add('hidden');
+            document.getElementById('view-history').classList.add('hidden');
+            document.getElementById('view-checkout').classList.remove('hidden');
+
+            document.getElementById('checkout-tier-info').textContent = `Lote selecionado: ${currentTicket.name} - ${(currentTicket.priceCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} un.`;
+            document.getElementById('quantity').value = 1;
+            updateTotal();
+        }
+
+        function cancelCheckout() {
+            document.getElementById('view-checkout').classList.add('hidden');
+            document.getElementById('view-catalog').classList.remove('hidden');
+        }
+
+        function updateTotal() {
+            const qty = parseInt(document.getElementById('quantity').value) || 1;
+            const total = (currentTicket.priceCents * qty) / 100;
+            document.getElementById('checkout-total').textContent = total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        async function submitOrder(event) {
+            event.preventDefault();
+            const btn = document.getElementById('btn-submit');
+            btn.disabled = true;
+            btn.textContent = 'Processando...';
+
+            const payload = {
+                customerName: document.getElementById('customerName').value,
+                customerEmail: document.getElementById('customerEmail').value,
+                customerDocument: document.getElementById('customerDocument').value,
+                tierId: currentTicket.id,
+                quantity: parseInt(document.getElementById('quantity').value)
+            };
+
+            try {
+                const response = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Erro ao criar pedido');
+
+                createdOrderId = data.order.id;
+                createdOrderToken = data.order.accessToken;
+
+                document.getElementById('res-ticket-code').textContent = data.order.ticketCode;
+                
+                const realPixCode = data.order.payments?.[0]?.pixCode;
+                if (!realPixCode) {
+                    throw new Error('O gateway não retornou o código Pix de pagamento.');
+                }
+                document.getElementById('res-pix-code').value = realPixCode;
+
+                document.getElementById('res-status-badge').className = "px-2.5 py-1 rounded-full text-xs font-bold bg-yellow-950 text-yellow-400 border border-yellow-800";
+                document.getElementById('res-status-badge').textContent = "PENDING";
+                document.getElementById('status-icon').className = "w-16 h-16 bg-yellow-950 border border-yellow-500/50 rounded-full flex items-center justify-center mx-auto mb-4 text-yellow-400 text-2xl";
+                document.getElementById('status-icon').textContent = "⏳";
+                
+                const checkBtn = document.getElementById('btn-check-status');
+                checkBtn.disabled = false;
+                checkBtn.textContent = 'Verificar Status Manualmente';
+
+                document.getElementById('view-checkout').classList.add('hidden');
+                document.getElementById('view-success').classList.remove('hidden');
+                document.getElementById('order-form').reset();
+                showToast('Pedido criado com sucesso!');
+
+                startStatusPolling();
+
+            } catch (error) {
+                showToast(error.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Pagar com Pix';
+            }
+        }
+
+        function startStatusPolling() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            pollingInterval = setInterval(async () => {
+                if (!createdOrderId || !createdOrderToken) {
+                    clearInterval(pollingInterval);
+                    return;
+                }
+                try {
+                    const response = await fetch(`/api/orders/${createdOrderId}/sync?token=${createdOrderToken}`, {
+                        method: 'POST'
+                    });
+                    const data = await response.json();
+                    if (response.ok && data.order) {
+                        const status = data.order.status;
+                        updateStatusUI(status);
+                        if (status === 'APPROVED' || status === 'REJECTED' || status === 'CANCELLED') {
+                            clearInterval(pollingInterval);
+                        }
+                    }
+                } catch (err) {
+                    console.error('Erro no polling automático:', err);
+                }
+            }, 4000);
+        }
+
+        function updateStatusUI(status) {
+            const badge = document.getElementById('res-status-badge');
+            const icon = document.getElementById('status-icon');
+            const btn = document.getElementById('btn-check-status');
+
+            if (status === 'APPROVED') {
+                badge.className = "px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-950 text-emerald-400 border border-emerald-800";
+                badge.textContent = "APROVADO";
+                icon.className = "w-16 h-16 bg-emerald-950 border border-emerald-500/50 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-400 text-2xl";
+                icon.textContent = "✓";
+                btn.textContent = "Pagamento Aprovado!";
+                btn.disabled = true;
+            } else if (status === 'REJECTED' || status === 'CANCELLED') {
+                badge.className = "px-2.5 py-1 rounded-full text-xs font-bold bg-red-950 text-red-400 border border-red-800";
+                badge.textContent = "RECUSADO";
+                icon.className = "w-16 h-16 bg-red-950 border border-red-500/50 rounded-full flex items-center justify-center mx-auto mb-4 text-red-400 text-2xl";
+                icon.textContent = "✕";
+                btn.textContent = "Pagamento Recusado";
+                btn.disabled = true;
+            }
+        }
+
+        async function checkOrderStatus() {
+            if (!createdOrderId || !createdOrderToken) {
+                showToast('Nenhum pedido ativo para consulta.', 'error');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/orders/${createdOrderId}/sync?token=${createdOrderToken}`, {
+                    method: 'POST'
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'Erro ao consultar status');
+
+                const status = data.order.status;
+                updateStatusUI(status);
+                showToast(`Status atualizado: ${status}`);
+            } catch (error) {
+                showToast(error.message, 'error');
+            }
+        }
+
+        function openHistory() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            document.getElementById('view-catalog').classList.add('hidden');
+            document.getElementById('view-checkout').classList.add('hidden');
+            document.getElementById('view-success').classList.add('hidden');
+            document.getElementById('view-history').classList.remove('hidden');
+        }
+
+        async function fetchHistory() {
+            const query = document.getElementById('history-query').value.trim();
+            const tokenInput = document.getElementById('history-token').value.trim();
+
+            if (!query || !tokenInput) {
+                showToast('Informe o e-mail/CPF e o token de autorização.', 'error');
+                return;
+            }
+
+            const resultsContainer = document.getElementById('history-results');
+            resultsContainer.innerHTML = '<p class="text-center text-gray-500 py-4">A pesquisar histórico...</p>';
+
+            try {
+                const isEmail = query.includes('@');
+                const param = isEmail ? `email=${encodeURIComponent(query)}` : `document=${encodeURIComponent(query)}`;
+                
+                const response = await fetch(`/api/orders/history?${param}`, {
+                    headers: {
+                        'Authorization': `Bearer ${tokenInput}`
+                    }
+                });
+
+                const orders = await response.json();
+                if (!response.ok) throw new Error(orders.error || 'Erro ao buscar histórico (token inválido ou dados incorretos)');
+
+                resultsContainer.innerHTML = '';
+
+                if (orders.length === 0) {
+                    const p = document.createElement('p');
+                    p.className = "text-center text-gray-500 py-4";
+                    p.textContent = "Nenhum pedido encontrado.";
+                    resultsContainer.appendChild(p);
+                    return;
+                }
+
+                orders.forEach(order => {
+                    const card = document.createElement('div');
+                    card.className = "bg-black border border-gray-800 rounded-xl p-4 text-sm space-y-2";
+                    
+                    const topRow = document.createElement('div');
+                    topRow.className = "flex justify-between items-center";
+                    
+                    const codeSpan = document.createElement('span');
+                    codeSpan.className = "font-mono font-bold text-emerald-400";
+                    codeSpan.textContent = order.ticketCode;
+                    
+                    const statusBadge = document.createElement('span');
+                    statusBadge.className = `px-2 py-0.5 rounded-full text-xs font-bold ${
+                        order.status === 'APPROVED' ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-yellow-950 text-yellow-400 border border-yellow-800'
+                    }`;
+                    statusBadge.textContent = order.status;
+                    
+                    topRow.appendChild(codeSpan);
+                    topRow.appendChild(statusBadge);
+
+                    const infoP = document.createElement('p');
+                    infoP.className = "text-gray-400 text-xs";
+                    infoP.textContent = `Total: ${(order.totalAmountCents / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })} — Data: ${new Date(order.createdAt).toLocaleDateString()}`;
+
+                    card.appendChild(topRow);
+                    card.appendChild(infoP);
+                    resultsContainer.appendChild(card);
+                });
+            } catch (error) {
+                resultsContainer.innerHTML = `<p class="text-center text-red-400 py-4">${error.message}</p>`;
+            }
+        }
+
+        function resetApp() {
+            if (pollingInterval) clearInterval(pollingInterval);
+            createdOrderId = null;
+            createdOrderToken = null;
+            document.getElementById('view-success').classList.add('hidden');
+            document.getElementById('view-history').classList.add('hidden');
+            document.getElementById('view-checkout').classList.add('hidden');
+            document.getElementById('view-catalog').classList.remove('hidden');
+            fetchTickets();
+        }
+
+        fetchTickets();
+    </script>
+</body>
+</html>
