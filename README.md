@@ -1,10 +1,11 @@
-🎟️ CodeTicket
+# 🎟️ CodeTicket
 
 Plataforma full stack de venda de ingressos para eventos, com pagamento via Pix integrado ao gateway Juntos Se Faz.
 
 Projeto desenvolvido para o desafio técnico de Desenvolvedor Full Stack Júnior.
 
-🔗 Aplicação hospedada: execução local via Docker Compose
+🔗 **Aplicação hospedada:** Execução local via Docker Compose
+
 
 
 1. Descrição do projeto
@@ -35,46 +36,46 @@ Infraestrutura	Docker e Docker Compose
 
 
 
-4. Como executar localmente
-Pré-requisitos
-Docker e Docker Compose ou Node.js 18+ e PostgreSQL 15+
-Credenciais de sandbox do gateway Juntos Se Faz
+## 4. Como executar localmente
 
+### Pré-requisitos
+- **Docker** e **Docker Compose** *(ou Node.js 18+ e PostgreSQL 15+)*
+- Credenciais de sandbox do gateway **Juntos Se Faz**
 
+### Opção A — Docker Compose (recomendada)
 
-5.
-Opção A — Docker Compose (recomendada)
-
+```bash
 # 1. Clonar o repositório
 git clone https://github.com/<seu-usuario>/<seu-repositorio>.git
 cd <seu-repositorio>
 
 # 2. Informar suas credenciais de sandbox
-#    Edite o serviço "backend" em docker-compose.yml (GATEWAY_TOKEN,
-#    GATEWAY_WEBHOOK_SECRET e HISTORY_SECRET_TOKEN).
+# Edite o serviço "backend" em docker-compose.yml (GATEWAY_TOKEN,
+# GATEWAY_WEBHOOK_SECRET e HISTORY_SECRET_TOKEN).
 
 # 3. Subir banco, API e front-end
 docker compose up --build
-
+```
 
 
 Opção B — Execução manual
 
-# Banco de dados (apenas o container do Postgres)
+```bash
+# 1. Banco de dados (apenas o container do Postgres)
 docker compose up -d db
 
-# Back-end
+# 2. Back-end
 cd backend
 npm install
-cp .env.example .env          # preencha as variáveis (ver seção 5)
-npx prisma migrate dev        # aplica as migrations
-npm run db:seed               # cria os lotes de ingressos
-npm run dev                   # API em http://localhost:3000
+cp .env.example .env          # Preencha as variáveis de ambiente
+npx prisma migrate dev        # Aplica as migrations
+npm run db:seed               # Cria os lotes de ingressos
+npm run dev                   # Inicia a API em http://localhost:3000
 
-# Front-end (em outro terminal, na raiz do projeto)
+# 3. Front-end (em outro terminal, na raiz do projeto)
 # O front usa caminhos relativos (/api), então é preciso um proxy para a API:
 npx http-server frontend -p 8080 -P http://localhost:3000
-
+```
 
 
 6. Webhook
@@ -86,6 +87,7 @@ Idempotente: notificações duplicadas são ignoradas.
 Um pedido já aprovado não pode ser rebaixado para outro status.
 Ao receber REJECTED ou CANCELLED de um pedido pendente, o estoque é devolvido na mesma transação.
 
+```text
 Mapeamento de status
 
    Status	Significado
@@ -93,10 +95,12 @@ Mapeamento de status
    APPROVED	Pagamento confirmado
    REJECTED / CANCELLED	Pagamento recusado ou cancelado (estoque devolvido)
    FAILED	Falha ao comunicar com o gateway na criação do pedido
-
+```
 
 
 7. Principais funcionalidades
+
+```text
 🎫 Catálogo de ingressos com preço e disponibilidade por lote.
 🛒 Checkout com formulário validado no front e no back.
 📦 Controle de estoque atômico — evita venda acima da quantidade disponível, mesmo com requisições simultâneas.
@@ -107,11 +111,11 @@ Mapeamento de status
 🔔 Feedback visual com notificações (toasts) de sucesso e erro.
 📱 Interface responsiva (mobile e desktop).
 🐳 Docker Compose com banco, API e front-end.
+```
 
+## 8. Estrutura do projeto
 
-
-8. Estrutura do projeto
-
+```text
 ├── docker-compose.yml
 ├── README.md
 ├── backend/
@@ -123,14 +127,14 @@ Mapeamento de status
 │   │   ├── seed.js
 │   │   └── migrations/
 │   └── src/
-│       ├── server.js                  # rotas, validações e regras de negócio
+│       ├── server.js                  # Rotas, validações e regras de negócio
 │       └── gateways/
-│           └── gatewayService.js      # integração com o gateway
+│           └── gatewayService.js      # Integração com o gateway
 └── frontend/
     ├── Dockerfile
-    ├── nginx.conf                     # front
+    ├── nginx.conf                     # Configuração do servidor web
     └── index.html
-   
+```
 
 
 9. Utilização de Inteligência Artificial
